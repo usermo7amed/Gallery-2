@@ -66,7 +66,7 @@ fun ZoomableImage(
         modifier = modifier
             .clipToBounds()
             .onSizeChanged { viewportSize = it }
-            .pointerInput(Unit) {
+            .pointerInput(model) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dismissOffset.stop()
