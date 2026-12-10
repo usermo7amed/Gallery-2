@@ -47,13 +47,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
@@ -61,7 +61,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import coil3.compose.AsyncImage
 import com.gal.data.repository.MediaRepository
 import com.gal.model.MediaType
 import com.gal.security.ExifScrubber
@@ -104,6 +103,7 @@ fun IntentViewerScreen(
     val mimeType = remember(uri) { context.contentResolver.getType(uri) ?: "image/*" }
     val isVideo = mimeType.startsWith("video/")
     var showControls by remember { mutableStateOf(true) }
+    var dismissProgress by remember(uri) { mutableFloatStateOf(0f) }
     var showInfo by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
@@ -137,7 +137,7 @@ fun IntentViewerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color.Black.copy(alpha = 1f - dismissProgress * 0.78f))
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
@@ -158,11 +158,15 @@ fun IntentViewerScreen(
                 onControlsToggled = { visible -> showControls = visible },
             )
         } else {
-            AsyncImage(
+            ZoomableImage(
                 model = uri,
                 contentDescription = displayName,
-                contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
+                onDismiss = onBack,
+                onDismissProgress = { progress ->
+                    dismissProgress = progress
+                    if (progress > 0f) showControls = false
+                },
             )
         }
 
