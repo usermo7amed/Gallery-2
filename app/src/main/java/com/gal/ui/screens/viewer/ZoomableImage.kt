@@ -16,7 +16,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,10 +55,10 @@ fun ZoomableImage(
     onDismissProgress: (Float) -> Unit = {},
 ) {
     val painter = rememberAsyncImagePainter(model = model)
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
+    var scale by remember(model) { mutableFloatStateOf(1f) }
+    var offset by remember(model) { mutableStateOf(Offset.Zero) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
-    val dismissOffset = remember { Animatable(0f) }
+    val dismissOffset = remember(model) { Animatable(0f) }
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnDismissProgress by rememberUpdatedState(onDismissProgress)
 
