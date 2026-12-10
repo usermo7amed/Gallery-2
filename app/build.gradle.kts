@@ -199,6 +199,9 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Align Hilt's metadata reader with Kotlin 2.5 metadata.
+    ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
+    annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
     implementation(libs.hilt.navigation.compose)
 
     // Room
