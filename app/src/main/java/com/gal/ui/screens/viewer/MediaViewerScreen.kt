@@ -21,10 +21,6 @@ import androidx.compose.animation.slideOutVertically
 import com.gal.ui.theme.Motion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,11 +75,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
@@ -152,6 +144,7 @@ fun MediaViewerScreen(
     val activity = context as Activity
     val mediaList by viewModel.mediaList.collectAsStateWithLifecycle()
     var showControls by remember { mutableStateOf(false) }
+    var dismissProgress by remember { mutableFloatStateOf(0f) }
     var showMenu by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
     var showWallpaperDialog by remember { mutableStateOf(false) }
@@ -215,6 +208,7 @@ fun MediaViewerScreen(
         initialPage = viewModel.initialIndex,
         pageCount = { mediaList.size },
     )
+    LaunchedEffect(pagerState.currentPage) { dismissProgress = 0f }
     val currentMedia by remember {
         derivedStateOf { mediaList.getOrNull(pagerState.currentPage) }
     }
@@ -223,7 +217,7 @@ fun MediaViewerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color.Black.copy(alpha = 1f - dismissProgress * 0.78f))
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
@@ -241,45 +235,24 @@ fun MediaViewerScreen(
             val item = mediaList[page]
             when (item.type) {
                 MediaType.IMAGE -> {
-                    var scale by remember { mutableFloatStateOf(1f) }
-                    var offset by remember { mutableStateOf(Offset.Zero) }
-
-                    LaunchedEffect(page) { scale = 1f; offset = Offset.Zero }
-
-                    AsyncImage(
-                        // Key on dateModified so an in-place edit isn't masked by the cached old pixels.
-                        model = remember(item.uri, item.dateModified) {
-                            ImageRequest.Builder(context)
-                                .data(item.uri)
-                                .memoryCacheKey("view:${item.uri}:${item.dateModified.time}")
-                                .diskCacheKey("view:${item.uri}:${item.dateModified.time}")
-                                .build()
-                        },
+                    val imageModel = remember(item.uri, item.dateModified) {
+                        ImageRequest.Builder(context)
+                            .data(item.uri)
+                            .memoryCacheKey("view:${item.uri}:${item.dateModified.time}")
+                            .diskCacheKey("view:${item.uri}:${item.dateModified.time}")
+                            .build()
+                    }
+                    ZoomableImage(
+                        model = imageModel,
                         contentDescription = item.displayName,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer(
-                                scaleX = scale, scaleY = scale,
-                                translationX = offset.x, translationY = offset.y,
-                            )
-                            .pointerInput(Unit) {
-                                awaitEachGesture {
-                                    awaitFirstDown()
-                                    do {
-                                        val event = awaitPointerEvent()
-                                        val zoom = event.calculateZoom()
-                                        val pan = event.calculatePan()
-                                        if (scale > 1f || zoom != 1f) {
-                                            event.changes.forEach { it.consume() }
-                                            val newScale = (scale * zoom).coerceIn(1f, 6f)
-                                            offset = if (newScale == 1f) Offset.Zero
-                                                     else offset + pan * scale
-                                            scale = newScale
-                                        }
-                                    } while (event.changes.any { it.pressed })
-                                }
-                            },
+                        modifier = Modifier.fillMaxSize(),
+                        onDismiss = onBack,
+                        onDismissProgress = { progress ->
+                            if (page == pagerState.currentPage) {
+                                dismissProgress = progress
+                                if (progress > 0f) showControls = false
+                            }
+                        },
                     )
                 }
                 MediaType.VIDEO -> LocalVideoPlayer(
