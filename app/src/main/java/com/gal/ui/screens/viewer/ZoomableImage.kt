@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import coil3.compose.AsyncImage
 import coil3.compose.rememberAsyncImagePainter
 import com.gal.ui.theme.Motion
@@ -163,11 +162,14 @@ fun ZoomableImage(
 
                                     if (absX > slop || absY > slop) {
                                         when {
-                                            absX > absY * 1.2f -> {
+                                            absX > absY -> {
+                                                // Match the pager's axis-lock decision so it
+                                                // cannot begin a horizontal drag while this
+                                                // child is still undecided.
                                                 mode = ViewerGestureMode.PAGER
                                             }
 
-                                            absY > absX * 1.2f -> {
+                                            else -> {
                                                 if (delta.y > 0f) {
                                                     mode = ViewerGestureMode.DISMISS
                                                     val height = viewportSize.height
